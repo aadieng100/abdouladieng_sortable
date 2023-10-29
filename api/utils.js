@@ -26,7 +26,7 @@ input.setAttribute("aria-label", "Search");
 let div_pagination = creationElements(header, "div_pagination", "div");
 div_pagination.classList.add("div_pagination");
 div_pagination.innerHTML = ` <button class="previous"><svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 320 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></button>
-<p>Page <span class="min">1</span> <-> <span class="max">57</span></p>
+<p>Page <span class="min"></span> <-> <span class="max"></span></p>
 <button class="next"><svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 320 512"><path d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg></button>`;
 
 let selectTable = ["10", "20", "50", "100", "all result"];
@@ -62,27 +62,6 @@ const tableHeadersCreation = (table) => {
   });
 };
 
-let currentPage = 1;
-const recup = (heroes) => {
-  let previous = document.querySelector(".previous");
-  let next = document.querySelector(".next");
-  previous.addEventListener("click", () => {
-    currentPage = currentPage - 1;
-    updateListHeroes(heroes, currentPage);
-  });
-  next.addEventListener("click", () => {
-    currentPage = currentPage + 1;
-    updateListHeroes(heroes, currentPage);
-  });
-};
-
-export function updateListHeroes(heroes, currentPage) {
-  let getSelected = document.querySelector("select");
-  let n = parseInt(getSelected.value);
-  let tabHeroes = chunk(heroes, n);
-  creationTable(tabHeroes[currentPage - 1]);
-}
-
 export const creationTable = (heroes) => {
   tableHeadersCreation(table);
   let tbody = creationElements(table, "tbody", "tbody");
@@ -94,28 +73,72 @@ export const creationTable = (heroes) => {
         <td>🧠: ${hero.powerstats?.intelligence} 💪: ${hero.powerstats?.strength} ⚡: ${hero.powerstats?.speed} 🕥: ${hero.powerstats?.durability} 🔥: ${hero.powerstats?.power} 🗡️: ${hero.powerstats?.combat}</td>
         <td>${hero.appearance?.race}</td>
         <td>${hero.appearance?.gender}</td>
-        <td>${hero.appearance?.height}</td>
-        <td>${hero.appearance?.weight}</td>
+        <td>${hero.appearance?.height[0]}</td>
+        <td>${hero.appearance?.weight[0]}</td>
         <td>${hero.biography?.placeOfBirth}</td>
         <td>${hero.biography?.alignment}</td>
     </tr>`;
   });
 };
 
+function chunk(array, size) {
+  let result = [];
+  for (let index = 0; index < array.length; index++) {
+    result.push(array.slice(index, index + size));
+    index += size - 1;
+  }
+  return result;
+}
+
+export function updateListHeroes(heroes, n = 20, currentPage = 1) {
+  let tabHeroes = chunk(heroes, n);
+  creationTable(tabHeroes[currentPage - 1]);
+}
+
 export const displayHeroes = (heroes) => {
   updateListHeroes(heroes);
-};
+  //********************* SEARCH *********************
+  document.querySelector("input").addEventListener("input", () => {
+    table.innerHTML = "";
+    let superheroes = heroes.filter((hero) =>
+      hero.name.toLowerCase().includes(input.value.toLowerCase())
+    );
+    updateListHeroes(superheroes);
+  });
 
-const chunk = (arr, size) => {
-  let init = 0;
-  let bigArray = [];
-  for (var i = init; i < arr.length; i++) {
-    if (arr.slice(init, size + init).length != 0) {
-      bigArray.push(arr.slice(init, size + init));
+  //********************* SELECT *********************
+  let getSelected = document.querySelector("select");
+  getSelected.addEventListener("change", () => {
+    table.innerHTML = "";
+    if (getSelected.value === "all result") {
+      creationTable(heroes);
+    } else {
+      updateListHeroes(heroes, parseInt(getSelected.value));
     }
-    init = size + init;
-  }
-  return bigArray;
+  });
+  //********************* PAGINATION *********************
+  let pagination = document.querySelector(".div_pagination");
+  pagination.addEventListener("click", () => {
+    table.innerHTML = "";
+    let min = document.querySelector(".min");
+    let max = document.querySelector(".max");
+    let previous = document.querySelector(".previous");
+    let next = document.querySelector(".next");
+    previous.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage--;
+        min.innerText = currentPage;
+        max.innerText = currentPage;
+        updateListHeroes(heroes, parseInt(getSelected.value), currentPage);
+      }
+    });
+    next.addEventListener("click", () => {
+      if (currentPage < tabHeroes.length) {
+        currentPage++;
+        min.innerText = currentPage;
+        max.innerText = currentPage;
+        updateListHeroes(heroes, parseInt(getSelected.value), currentPage);
+      }
+    });
+  });
 };
-
-//********************* PAGINATION *********************
