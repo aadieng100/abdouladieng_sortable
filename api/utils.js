@@ -26,7 +26,7 @@ input.setAttribute("aria-label", "Search");
 let div_pagination = creationElements(header, "div_pagination", "div");
 div_pagination.classList.add("div_pagination");
 div_pagination.innerHTML = ` <button class="previous"><svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 320 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></button>
-<p>Page <span class="min"></span> <-> <span class="max"></span></p>
+<p>Page <span class="min">1</span> <-> <span class="max"></span></p>
 <button class="next"><svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 320 512"><path d="M310.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L242.7 256 73.4 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg></button>`;
 
 let selectTable = ["10", "20", "50", "100", "all result"];
@@ -62,7 +62,7 @@ const tableHeadersCreation = (table) => {
   });
 };
 
-export const creationTable = (heroes) => {
+const creationTable = (heroes) => {
   tableHeadersCreation(table);
   let tbody = creationElements(table, "tbody", "tbody");
   heroes.forEach((hero) => {
@@ -90,55 +90,57 @@ function chunk(array, size) {
   return result;
 }
 
-export function updateListHeroes(heroes, n = 20, currentPage = 1) {
+let getSelected = document.querySelector("select");
+let max = document.querySelector(".max");
+let min = document.querySelector(".min");
+let previous = document.querySelector(".previous");
+let next = document.querySelector(".next");
+let currentPage = 1;
+//********************* PAGINATION *********************
+
+function updateListHeroes(heroes, n = 20, currentPage = 1) {
+  table.innerHTML = "";
   let tabHeroes = chunk(heroes, n);
+  max.textContent = parseInt(tabHeroes.length);
   creationTable(tabHeroes[currentPage - 1]);
 }
 
 export const displayHeroes = (heroes) => {
   updateListHeroes(heroes);
-  //********************* SEARCH *********************
-  document.querySelector("input").addEventListener("input", () => {
-    table.innerHTML = "";
-    let superheroes = heroes.filter((hero) =>
-      hero.name.toLowerCase().includes(input.value.toLowerCase())
-    );
-    updateListHeroes(superheroes);
-  });
 
   //********************* SELECT *********************
-  let getSelected = document.querySelector("select");
+
   getSelected.addEventListener("change", () => {
-    table.innerHTML = "";
+    min.textContent = currentPage = 1;
     if (getSelected.value === "all result") {
       creationTable(heroes);
     } else {
       updateListHeroes(heroes, parseInt(getSelected.value));
     }
   });
-  //********************* PAGINATION *********************
-  let pagination = document.querySelector(".div_pagination");
-  pagination.addEventListener("click", () => {
-    table.innerHTML = "";
-    let min = document.querySelector(".min");
-    let max = document.querySelector(".max");
-    let previous = document.querySelector(".previous");
-    let next = document.querySelector(".next");
-    previous.addEventListener("click", () => {
-      if (currentPage > 1) {
-        currentPage--;
-        min.innerText = currentPage;
-        max.innerText = currentPage;
-        updateListHeroes(heroes, parseInt(getSelected.value), currentPage);
-      }
-    });
-    next.addEventListener("click", () => {
-      if (currentPage < tabHeroes.length) {
-        currentPage++;
-        min.innerText = currentPage;
-        max.innerText = currentPage;
-        updateListHeroes(heroes, parseInt(getSelected.value), currentPage);
-      }
-    });
+  //********************* SEARCH *********************
+  document.querySelector("input").addEventListener("input", () => {
+    min.textContent = currentPage = 1;
+    let superheroes = heroes.filter((hero) =>
+      hero.name.toLowerCase().includes(input.value.toLowerCase())
+    );
+    updateListHeroes(superheroes, parseInt(getSelected.value));
   });
+  previous.addEventListener("click", () => {
+    if (currentPage > 1) {
+      currentPage--;
+      updatePageNumbers();
+    }
+  });
+
+  next.addEventListener("click", () => {
+    if (currentPage < parseInt(max.textContent)) {
+      currentPage++;
+      updatePageNumbers();
+    }
+  });
+  function updatePageNumbers() {
+    min.textContent = currentPage;
+    updateListHeroes(heroes, parseInt(getSelected.value), currentPage);
+  }
 };
