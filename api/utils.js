@@ -53,10 +53,29 @@ const tableHeaders = [
 ];
 
 const tableHeadersCreation = (table) => {
+  let i = 0;
   let thead = creationElements(table, "thead", "thead");
   let tr = creationElements(thead, "tr", "tr");
   tableHeaders.forEach((element) => {
     let th = creationElements(tr, "th", "th");
+
+    if (i === 1) {
+      th.setAttribute("data-order", "asc");
+      th.setAttribute("data-parent", "");
+    } else if (i > 1) {
+      th.setAttribute("data-order", "asc");
+    }
+    if (i === 2 || i === 8 || i === 9) {
+      th.setAttribute("data-parent", "biography");
+    }
+    if (i === 3) {
+      th.setAttribute("data-parent", "");
+    }
+    if (i >= 4 && i <= 7) {
+      th.setAttribute("data-parent", "appearance");
+    }
+    i++;
+
     th.classList.add(element.split(" ").join("_").toLowerCase() + "_thead");
     th.innerText = element;
   });
@@ -106,7 +125,25 @@ function updateListHeroes(heroes, n = 20, currentPage = 1) {
 }
 
 export const displayHeroes = (heroes) => {
-  updateListHeroes(heroes);
+  updateListHeroes(heroes, parseInt(getSelected.value));
+  /************************sortingData******************************/
+  document.querySelectorAll("th").forEach((el) => {
+    el.addEventListener("click", (e) => {
+      let order = e.target.getAttribute("data-order");
+      let objectParent = e.target.getAttribute("data-parent");
+      let sortValue = e.target.textContent.toLowerCase();
+      if (sortValue.trim() === "full name") sortValue = "fullName";
+      if (sortValue.trim() === "place of birth") sortValue = "placeOfBirth";
+
+      let a = `${objectParent}${objectParent != "" ? "." : ""}${sortValue}`;
+      let b = a.replace(/\s+/g, "");
+
+      let sortedData = sorting(heroes, order, b);
+      e.target.setAttribute("data-order", order === "asc" ? "desc" : "asc");
+      console.log(sortedData);
+      displayHeroes(sortedData);
+    });
+  });
 
   //********************* SELECT *********************
 
@@ -126,6 +163,7 @@ export const displayHeroes = (heroes) => {
     );
     updateListHeroes(superheroes, parseInt(getSelected.value));
   });
+  //********************* PAGINATION *********************
   previous.addEventListener("click", () => {
     if (currentPage > 1) {
       currentPage--;
@@ -144,3 +182,51 @@ export const displayHeroes = (heroes) => {
     updateListHeroes(heroes, parseInt(getSelected.value), currentPage);
   }
 };
+
+/*****************************SORT DATA**********************************************/
+function sorting(data, direction, whatToSort) {
+  let pattern = /height|weight/;
+  let patternPower = /powerstats/i;
+  data.sort((a, b) => {
+    let hero = get(a, whatToSort);
+    let nextHero = get(b, whatToSort);
+
+    if (pattern.test(whatToSort)) {
+      nextHero = parseInt(nextHero[1]);
+      hero = parseInt(hero[1]);
+    }
+    if (patternPower.test(whatToSort)) {
+      hero = Object.values(hero).reduce((acc, current) => acc + current);
+      nextHero = Object.values(nextHero).reduce(
+        (acc, current) => acc + current
+      );
+    }
+    if (
+      (hero === null || hero === "" || hero === "-") &&
+      (nextHero === null || nextHero === "" || nextHero === "-")
+    ) {
+      return 0; // No sorting needed for both null or empty values
+    } else if (hero === null || hero === "" || hero === "-") {
+      return 1; // Place null or empty values at the end
+    } else if (nextHero === null || nextHero === "" || nextHero === "-") {
+      return -1; // Place null or empty values at the end
+    }
+    if (typeof nextHero === "string" && typeof hero === "string") {
+      return direction === "asc"
+        ? hero.localeCompare(nextHero)
+        : nextHero.localeCompare(hero);
+    } else if (typeof nextHero === "number" && typeof hero === "number") {
+      return direction === "asc" ? hero - nextHero : nextHero - hero;
+    }
+  });
+  return data;
+}
+
+function get(src, path) {
+  return path.split(".").reduce(function (obj, key) {
+    if (obj === undefined) {
+      return undefined;
+    }
+    return obj[key];
+  }, src);
+}
